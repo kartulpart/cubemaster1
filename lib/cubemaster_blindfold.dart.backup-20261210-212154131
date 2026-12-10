@@ -1,0 +1,124 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+enum BlindfoldDifficulty {
+  easy('Easy', 6),
+  medium('Medium', 10),
+  hard('Hard', 14);
+
+  const BlindfoldDifficulty(this.label, this.length);
+  final String label;
+  final int length;
+}
+
+class BlindfoldScreen extends StatefulWidget {
+  const BlindfoldScreen({super.key});
+
+  @override
+  State<BlindfoldScreen> createState() => _BlindfoldScreenState();
+}
+
+class _BlindfoldScreenState extends State<BlindfoldScreen> {
+  static const _alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWX';
+  final _random = Random();
+  final _answer = TextEditingController();
+
+  BlindfoldDifficulty _difficulty = BlindfoldDifficulty.easy;
+  late String _letters = _generate(_difficulty);
+  bool _revealed = true;
+  String? _result;
+
+  String _generate(BlindfoldDifficulty difficulty) {
+    final pool = _alphabet.split('')..shuffle(_random);
+    return pool.take(difficulty.length).join();
+  }
+
+  void _newExercise(BlindfoldDifficulty difficulty) {
+    setState(() {
+      _difficulty = difficulty;
+      _letters = _generate(difficulty);
+      _answer.clear();
+      _revealed = true;
+      _result = null;
+    });
+  }
+
+  void _checkAnswer() {
+    final entered = _answer.text.toUpperCase().replaceAll(RegExp(r'\s+'), '');
+    if (entered.isEmpty) return;
+    setState(() {
+      _result = entered == _letters
+          ? 'Correct! You recalled all ${_difficulty.length} letters.'
+          : 'The sequence was ${_letters.split('').join(' ')}.';
+    });
+  }
+
+  @override
+  void dispose() {
+    _answer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Blindfold Mode')),
+    body: ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final level in BlindfoldDifficulty.values)
+              ChoiceChip(
+                label: Text(level.label),
+                selected: level == _difficulty,
+                onSelected: (selected) {
+                  if (selected) _newExercise(level);
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text('Memorize ${_difficulty.length} letters in order.'),
+        const SizedBox(height: 16),
+        if (_revealed) ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                _letters.split('').join(' '),
+                key: const ValueKey('blindfold-sequence'),
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: () => setState(() => _revealed = false),
+            child: const Text('Hide letters'),
+          ),
+        ] else ...[
+          TextField(
+            controller: _answer,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(labelText: 'Enter the sequence'),
+            onSubmitted: (_) => _checkAnswer(),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _checkAnswer,
+            child: const Text('Check answer'),
+          ),
+        ],
+        if (_result case final result?)
+          Padding(padding: const EdgeInsets.only(top: 12), child: Text(result)),
+        TextButton(
+          onPressed: () => _newExercise(_difficulty),
+          child: const Text('New exercise'),
+        ),
+      ],
+    ),
+  );
+}
