@@ -1137,8 +1137,9 @@ class _BattleLink {
 
   RTCSessionDescription decode(String code, String expected) {
     final clean = code.trim().replaceAll(RegExp(r'\s+'), '');
-    if (clean.isEmpty || clean.length > 24000)
+    if (clean.isEmpty || clean.length > 24000) {
       throw const FormatException('Invalid code');
+    }
     final data = jsonDecode(utf8.decode(base64Url.decode(clean)));
     if (data is! Map<String, dynamic> ||
         data['type'] != expected ||
@@ -1264,8 +1265,9 @@ class _BattleState extends State<BattleRoyaleScreen> {
   }
 
   void disconnected() {
-    if (mounted && online)
+    if (mounted && online) {
       leave(message: 'Connection lost. Create a new invitation.');
+    }
   }
 
   Future<void> setup(String action) async {
